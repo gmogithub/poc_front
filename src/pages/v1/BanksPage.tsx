@@ -51,7 +51,7 @@ export function BanksPage() {
                     variant="outline"
                     size="sm"
                     className="w-full"
-                    render={<Link to="/banks/$bankIndex" params={{bankIndex: String(index)}}/>}>
+                    render={<Link to="/v1/banks/$bankIndex" params={{bankIndex: String(index)}}/>}>
                     Voir les transactions
                     <ArrowRight className="size-4"/>
                   </Button>

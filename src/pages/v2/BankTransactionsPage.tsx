@@ -1,6 +1,6 @@
 import {Link, useParams} from "@tanstack/react-router";
 import {ArrowLeft, RefreshCw} from "lucide-react";
-import {useApp} from "@/store/appSyncStore.ts";
+import {useAppV2} from "@/store/appSyncStore.ts";
 import {AppLoading} from "@/components/AppLoading.tsx";
 import {formatAmount, nextStatus, STATUS_STYLES} from "@/lib/transaction.ts";
 import {Badge} from "@/components/ui/badge.tsx";
@@ -8,24 +8,23 @@ import {Button} from "@/components/ui/button.tsx";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card.tsx";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table.tsx";
 
-/** Détail d'une banque : ses transactions, éditables via le handler enfant. */
+/** v2 : la banque n'est plus un handler mais un index passé à chaque appel. */
 export function BankTransactionsPage() {
-  const {bankIndex} = useParams({from: "/banks/$bankIndex"});
-  const app = useApp();
+  const {bankIndex} = useParams({from: "/v2/banks/$bankIndex"});
+  const app = useAppV2();
 
   if (app === null) {
     return <AppLoading/>;
   }
 
-  const bankHandler = app.currentUser().banks().at(Number(bankIndex));
-  const bank = bankHandler.get();
+  const index = Number(bankIndex);
+  const bank = app.bank(index);
 
-  // Index hors bornes (URL bidouillée, banque supprimée) : le handler renvoie null.
   if (bank === null) {
     return (
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">Cette banque n'existe pas (ou plus).</p>
-        <Button variant="outline" size="sm" render={<Link to="/"/>}>
+        <Button variant="outline" size="sm" render={<Link to="/v2"/>}>
           <ArrowLeft className="size-4"/>
           Retour aux banques
         </Button>
@@ -33,13 +32,13 @@ export function BankTransactionsPage() {
     );
   }
 
-  const transactions = bankHandler.transactions();
-  const total = transactions.list().reduce((sum, transaction) => sum + transaction.amount, 0);
+  const transactions = app.transactions(index);
+  const total = transactions.reduce((sum, transaction) => sum + transaction.amount, 0);
 
   return (
     <div className="space-y-6">
       <div>
-        <Button variant="ghost" size="sm" className="-ml-2 mb-2" render={<Link to="/"/>}>
+        <Button variant="ghost" size="sm" className="-ml-2 mb-2" render={<Link to="/v2"/>}>
           <ArrowLeft className="size-4"/>
           Mes banques
         </Button>
@@ -51,11 +50,11 @@ export function BankTransactionsPage() {
         <CardHeader>
           <CardTitle>Transactions</CardTitle>
           <CardDescription>
-            {transactions.count()} opération{transactions.count() > 1 ? "s" : ""} · solde {formatAmount(total)}
+            {transactions.length} opération{transactions.length > 1 ? "s" : ""} · solde {formatAmount(total)}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {transactions.count() === 0
+          {transactions.length === 0
             ? <p className="py-8 text-center text-sm text-muted-foreground">Aucune transaction sur ce compte.</p>
             : <Table>
                 <TableHeader>
@@ -67,8 +66,8 @@ export function BankTransactionsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {transactions.list().map((transaction, index) => (
-                    <TableRow key={`${transaction.label}-${index}`}>
+                  {transactions.map((transaction, transactionIndex) => (
+                    <TableRow key={`${transaction.label}-${transactionIndex}`}>
                       <TableCell className="font-medium">{transaction.label}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={STATUS_STYLES[transaction.status]}>
@@ -80,12 +79,12 @@ export function BankTransactionsPage() {
                         {formatAmount(transaction.amount)}
                       </TableCell>
                       <TableCell>
-                        {/* Écriture ciblée : le handler d'item réécrit la liste, le store notifie React. */}
+                        {/* Le chemin complet est passé en arguments, pas parcouru. */}
                         <Button
                           variant="ghost"
                           size="icon"
                           title="Statut suivant"
-                          onClick={() => transactions.at(index).updateStatus(nextStatus(transaction.status))}>
+                          onClick={() => app.updateTransactionStatus(index, transactionIndex, nextStatus(transaction.status))}>
                           <RefreshCw className="size-4"/>
                         </Button>
                       </TableCell>

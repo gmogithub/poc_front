@@ -13,6 +13,10 @@ export class UserRepository {
   public findAll(): Promise<UserRecord[]> {
     return this.table.findAll();
   }
+
+  public save(user: UserRecord): Promise<void> {
+    return this.table.save(user);
+  }
 }
 
 export const userRepository = new UserRepository();

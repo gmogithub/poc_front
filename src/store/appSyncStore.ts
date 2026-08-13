@@ -1,5 +1,8 @@
 import {useSyncExternalStore} from "react";
 import {AppHandler} from "./connector/AppHandler.ts";
+import type {DataAccessor} from "./connector/AppHandler.ts";
+import {AppHandlerV2} from "./connector/AppHandlerV2.ts";
+import {AppHandlerV3} from "./connector/v3/AppHandlerV3.ts";
 import {loadApplicationStore} from "./loadApplicationStore.ts";
 
 type FunctionVoid = () => void;
@@ -113,23 +116,35 @@ export class AppSyncStore {
   /** Seule et unique source de vérité. Remplacée (jamais mutée) à chaque écriture. */
   private state: ApplicationStore | null = null;
   private readonly appHandler: AppHandler;
+  private readonly appHandlerV2: AppHandlerV2;
+  private readonly appHandlerV3: AppHandlerV3;
   private static instance: AppSyncStore | null = null;
 
   private constructor() {
     // Le DataAccessor racine : tous les handlers enfants dérivent de celui-ci.
-    this.appHandler = new AppHandler({
+    const rootAccessor: DataAccessor<ApplicationStore> = {
       get: () => this.state as ApplicationStore,
       set: (next: ApplicationStore) => {
         this.state = next;
         this.emitChange();
       },
-    });
+    };
+
+    // Les deux versions du handler partagent le MÊME accessor, donc le même état :
+    // une écriture en v2 est visible en v1, et inversement.
+    this.appHandler = new AppHandler(rootAccessor);
+    this.appHandlerV2 = new AppHandlerV2(rootAccessor);
+    this.appHandlerV3 = new AppHandlerV3(rootAccessor);
   }
 
   /** Snapshot React : nouvelle identité à chaque écriture, donc re-render. */
   public getState = (): ApplicationStore | null => this.state;
 
   public app = (): AppHandler => this.appHandler;
+
+  public appV2 = (): AppHandlerV2 => this.appHandlerV2;
+
+  public appV3 = (): AppHandlerV3 => this.appHandlerV3;
 
   public subscribe = (callback: FunctionVoid): FunctionVoid => {
     this.listeners = [...this.listeners, callback];
@@ -177,5 +192,21 @@ export function useApp(): AppHandler | null {
   const state = useSyncExternalStore(mainStore.subscribe, mainStore.getState);
 
   return state === null ? null : mainStore.app();
+}
+
+/** Même abonnement, même donnée : seule l'API exposée change. */
+export function useAppV2(): AppHandlerV2 | null {
+  const mainStore = AppSyncStore.getInstance();
+  const state = useSyncExternalStore(mainStore.subscribe, mainStore.getState);
+
+  return state === null ? null : mainStore.appV2();
+}
+
+/** Idem, avec les vues (`get()`) et les brouillons (`draft()`) de la v3. */
+export function useAppV3(): AppHandlerV3 | null {
+  const mainStore = AppSyncStore.getInstance();
+  const state = useSyncExternalStore(mainStore.subscribe, mainStore.getState);
+
+  return state === null ? null : mainStore.appV3();
 }
 

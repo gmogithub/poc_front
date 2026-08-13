@@ -11,6 +11,21 @@ export class AddressRepository {
 
     return addresses[0] ?? null;
   }
+
+  public save(address: AddressRecord): Promise<void> {
+    return this.table.save(address);
+  }
+
+  public remove(id: number): Promise<void> {
+    return this.table.remove(id);
+  }
+
+  /** Clé d'insertion pour une adresse qui n'existe pas encore en base. */
+  public async nextId(): Promise<number> {
+    const addresses = await this.table.findAll();
+
+    return addresses.reduce((max, address) => Math.max(max, address.id), 0) + 1;
+  }
 }
 
 export const addressRepository = new AddressRepository();

@@ -9,6 +9,10 @@ export class TransactionRepository {
   public findByBankId(bankId: number): Promise<TransactionRecord[]> {
     return this.table.findByIndex("bankId", bankId);
   }
+
+  public save(transaction: TransactionRecord): Promise<void> {
+    return this.table.save(transaction);
+  }
 }
 
 export const transactionRepository = new TransactionRepository();

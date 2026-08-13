@@ -60,7 +60,7 @@ function toUserPayload(user: UserRecord, address: AddressRecord | null, banks: B
   };
 }
 
-function toAddressPayload(address: AddressRecord): AddressPayload {
+export function toAddressPayload(address: AddressRecord): AddressPayload {
   return {
     street: address.street,
     city: address.city,
@@ -69,7 +69,7 @@ function toAddressPayload(address: AddressRecord): AddressPayload {
   };
 }
 
-function toBankPayload(bank: BankRecord, transactions: TransactionRecord[]): BankPayload {
+export function toBankPayload(bank: BankRecord, transactions: TransactionRecord[]): BankPayload {
   return {
     code: bank.code,
     label: bank.label,
@@ -78,7 +78,7 @@ function toBankPayload(bank: BankRecord, transactions: TransactionRecord[]): Ban
   };
 }
 
-function toTransactionPayload(transaction: TransactionRecord): TransactionPayload {
+export function toTransactionPayload(transaction: TransactionRecord): TransactionPayload {
   return {
     label: transaction.label,
     amount: transaction.amount,

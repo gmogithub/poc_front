@@ -1,42 +1,87 @@
 import {createRootRoute, createRoute, createRouter, Link} from "@tanstack/react-router";
 import App from "./App.tsx";
-import {BanksPage} from "./pages/BanksPage.tsx";
-import {BankTransactionsPage} from "./pages/BankTransactionsPage.tsx";
-import {ProfilePage} from "./pages/ProfilePage.tsx";
+import {HomePage} from "./pages/HomePage.tsx";
+import {BanksPage as BanksPageV1} from "./pages/v1/BanksPage.tsx";
+import {BankTransactionsPage as BankTransactionsPageV1} from "./pages/v1/BankTransactionsPage.tsx";
+import {ProfilePage as ProfilePageV1} from "./pages/v1/ProfilePage.tsx";
+import {BanksPage as BanksPageV2} from "./pages/v2/BanksPage.tsx";
+import {BankTransactionsPage as BankTransactionsPageV2} from "./pages/v2/BankTransactionsPage.tsx";
+import {ProfilePage as ProfilePageV2} from "./pages/v2/ProfilePage.tsx";
 
 /**
  * Routing "code-based" : l'arbre complet tient ici, sans génération de fichier.
- * Passer en file-based (plugin Vite + routeTree.gen.ts) reste possible plus tard.
+ *
+ *   /            choix de la version
+ *   /v1/…        écrans branchés sur AppHandler   (handlers imbriqués)
+ *   /v2/…        écrans branchés sur AppHandlerV2 (API plate)
+ *
+ * Les deux sous-arbres affichent les mêmes écrans sur le même store.
  */
 const rootRoute = createRootRoute({
   component: App,
   notFoundComponent: () => (
     <div className="mx-auto max-w-5xl px-6 py-8 text-sm text-muted-foreground">
-      Page introuvable. <Link to="/" className="underline">Retour aux banques</Link>
+      Page introuvable. <Link to="/" className="underline">Retour à l'accueil</Link>
     </div>
   ),
 });
 
-const banksRoute = createRoute({
+const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: BanksPage,
+  component: HomePage,
+});
+
+/* --- v1 : handlers imbriqués ------------------------------------------- */
+
+const v1Route = createRoute({getParentRoute: () => rootRoute, path: "/v1"});
+
+const v1BanksRoute = createRoute({
+  getParentRoute: () => v1Route,
+  path: "/",
+  component: BanksPageV1,
 });
 
 /** `$bankIndex` = position de la banque dans la liste du store. */
-const bankTransactionsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/banks/$bankIndex",
-  component: BankTransactionsPage,
+const v1BankTransactionsRoute = createRoute({
+  getParentRoute: () => v1Route,
+  path: "banks/$bankIndex",
+  component: BankTransactionsPageV1,
 });
 
-const profileRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/profile",
-  component: ProfilePage,
+const v1ProfileRoute = createRoute({
+  getParentRoute: () => v1Route,
+  path: "profile",
+  component: ProfilePageV1,
 });
 
-const routeTree = rootRoute.addChildren([banksRoute, bankTransactionsRoute, profileRoute]);
+/* --- v2 : API plate ----------------------------------------------------- */
+
+const v2Route = createRoute({getParentRoute: () => rootRoute, path: "/v2"});
+
+const v2BanksRoute = createRoute({
+  getParentRoute: () => v2Route,
+  path: "/",
+  component: BanksPageV2,
+});
+
+const v2BankTransactionsRoute = createRoute({
+  getParentRoute: () => v2Route,
+  path: "banks/$bankIndex",
+  component: BankTransactionsPageV2,
+});
+
+const v2ProfileRoute = createRoute({
+  getParentRoute: () => v2Route,
+  path: "profile",
+  component: ProfilePageV2,
+});
+
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  v1Route.addChildren([v1BanksRoute, v1BankTransactionsRoute, v1ProfileRoute]),
+  v2Route.addChildren([v2BanksRoute, v2BankTransactionsRoute, v2ProfileRoute]),
+]);
 
 export const router = createRouter({routeTree});
 
